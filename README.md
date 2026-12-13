@@ -1,4 +1,4 @@
-# FIESTATECH — R01.1 GPS
+# FIESTATECH — R01.2 LINK
 
 GPS-only native iPhone research app for a legacy Ford SYNC display. Replaces the previous media laboratory per owner direction. No song import, audio playback, Now Playing metadata, album artwork, or background audio.
 
@@ -10,6 +10,9 @@ GPS-only native iPhone research app for a legacy Ford SYNC display. Replaces the
 - Explicit dashboard transport status: not connected. No receiver compatibility claimed.
 
 This is a route-planning and display-research prototype, not a turn-by-turn guidance replacement. The preview is manual, not matched to live route progress. Internet is required for destination search and route calculation. Use established navigation for actual driving.
+
+## Native accessory discovery
+R01.2 adds a user-triggered, read-only ExternalAccessory snapshot of the connected iAP accessories, model, firmware and advertised protocol strings. No accessory session is opened. No VIN, serial number or location is included in the shared discovery report. A listed protocol is not evidence of authorization, registration, or screen rendering. Empty results may reflect access restrictions or authentication, not absence of SYNC.
 
 ## Factory display research
 The prior EtherPlayer observation established media metadata only. It did not establish a GPS interface. No media transport will be used in this revision. Investigate Ford AppLink/SmartDeviceLink native navigation capabilities once the exact head unit and authorization requirements are verified; no firmware edits, raw vehicle commands, or camera/interlock overrides.

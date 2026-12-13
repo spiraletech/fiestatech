@@ -14,3 +14,11 @@ Parked testing only. No media, external display claims or live guidance in this 
 - G10: build on CI and install signed app on test iPhone.
 
 No tests marked passed until observed. Ford native transport research requires exact head unit and documented capability/registration support. No vehicle bus transmission, safety interlock bypass or firmware changes.
+
+## R01.2 discovery tests
+- D01: Inspect with no accessories; expect explicit empty result.
+- D02: Pair using normal Bluetooth settings while parked, inspect and record snapshot.
+- D03: Connect a data-capable USB cable, inspect again. Compare results.
+- D04: Disconnect and rescan; verify snapshot updates.
+- D05: Share report; no VIN, serial number, GPS coordinates or destination included.
+- D06: No sessions opened, no commands sent, no music transport.

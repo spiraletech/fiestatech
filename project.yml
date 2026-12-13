@@ -16,14 +16,47 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: FiestaTech
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        MARKETING_VERSION: "0.1.1"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "0.1.2"
+        CURRENT_PROJECT_VERSION: "3"
         TARGETED_DEVICE_FAMILY: "1"
     info:
       path: Generated/Info.plist
       properties:
         CFBundleDisplayName: FiestaTech
         UILaunchScreen: {}
+        UISupportedExternalAccessoryProtocols:
+          - com.smartdevicelink.prot29
+          - com.smartdevicelink.prot28
+          - com.smartdevicelink.prot27
+          - com.smartdevicelink.prot26
+          - com.smartdevicelink.prot25
+          - com.smartdevicelink.prot24
+          - com.smartdevicelink.prot23
+          - com.smartdevicelink.prot22
+          - com.smartdevicelink.prot21
+          - com.smartdevicelink.prot20
+          - com.smartdevicelink.prot19
+          - com.smartdevicelink.prot18
+          - com.smartdevicelink.prot17
+          - com.smartdevicelink.prot16
+          - com.smartdevicelink.prot15
+          - com.smartdevicelink.prot14
+          - com.smartdevicelink.prot13
+          - com.smartdevicelink.prot12
+          - com.smartdevicelink.prot11
+          - com.smartdevicelink.prot10
+          - com.smartdevicelink.prot9
+          - com.smartdevicelink.prot8
+          - com.smartdevicelink.prot7
+          - com.smartdevicelink.prot6
+          - com.smartdevicelink.prot5
+          - com.smartdevicelink.prot4
+          - com.smartdevicelink.prot3
+          - com.smartdevicelink.prot2
+          - com.smartdevicelink.prot1
+          - com.smartdevicelink.prot0
+          - com.smartdevicelink.multisession
+          - com.ford.sync.prot0
         NSLocationWhenInUseUsageDescription: FiestaTech uses your location to calculate and preview driving routes while the app is open.
 schemes:
   FiestaTech:
