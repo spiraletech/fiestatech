@@ -172,7 +172,7 @@ struct GPSView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("R01.5 / INTEGRATION").font(.caption.monospaced()).foregroundStyle(.cyan)
+                    Text("R01.6 / PATHFINDER").font(.caption.monospaced()).foregroundStyle(.cyan)
                     Toggle("Parked safely", isOn: $parked)
                         .onChange(of: parked) { value in
                             if value { gps.enableGPS(); routeImportedIfReady() }
@@ -217,6 +217,7 @@ struct GPSView: View {
                         Text("\(GPSModel.distance(route.distance)) • approx. \(Int(ceil(route.expectedTravelTime / 60))) min")
                             .foregroundStyle(.secondary)
                         dashPreview
+                        PathfinderLab(route: route, parked: parked).id(ObjectIdentifier(route))
                         HStack {
                             Button("Previous") { gps.stepIndex = max(0, gps.stepIndex - 1) }
                                 .disabled(gps.stepIndex == 0)

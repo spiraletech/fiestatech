@@ -1,4 +1,4 @@
-# FIESTATECH — R01.5 INTEGRATION
+# FIESTATECH — R01.6 PATHFINDER
 
 GPS-only native iPhone research app for a legacy Ford SYNC display. Replaces the previous media laboratory per owner direction. No song import, audio playback, Now Playing metadata, album artwork, or background audio.
 
@@ -25,3 +25,6 @@ AUTOLINK originates from the verified R01.2 base. R01.5 combines it with REGISTE
 
 ## R01.5 integration
 Combines the independently compiled AUTOLINK and REGISTER experiments. Official SDL 7.6.1, TCP emulator and authorized iAP registration modes, GPS destination handoff via App Intent or paste, and the existing manual route preview. Neither module has been device-validated; no Ford app ID has been issued. No navigation RPCs or media are transmitted. The integrated build corrects the artifact filename mismatch and fails if the IPA is missing, includes a SHA-256 checksum, and checks the IPA archive and version. Main and R01.2 remain unchanged.
+
+## PATHFINDER replay laboratory
+A separate pure Swift route-progress engine projects synthetic fixes onto ordered MapKit step geometry. It reports remaining segment and route distance, monotonic progress, uncertainty, stale data, off-route after three consecutive misses, and simulated arrival. An ambiguous branch or implausible jump suppresses output. Replay is parked only, uses no actual motion, and preserves manual preview. Local planar approximation, geometry continuity thresholds and matching heuristics are provisional. No automatic rerouting, real-world navigation, or SYNC guidance is enabled. 17 new regression checks plus 12 AUTOLINK checks are required in CI. R01.5 successful build 49057715085 remains unchanged.

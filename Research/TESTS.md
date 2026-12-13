@@ -33,3 +33,6 @@ CI parser tests: explicit destinations, coordinates, Google places, malformed UR
 - I04: test SDL registration with owned emulator. Physical iAP requires a manufacturer-authorized ID; no spoofing or policy bypass.
 - I05: changing parked state or entering background stops GPS and the registration session. Confirm manual route preview unaffected by registration failure.
 - I06: ensure no navigation display transmission or media path introduced.
+
+## PATHFINDER gates
+P01 synthetic segment projection, progression and remaining distance; P02 monotonic jitter handling; P03 duplicate, inaccurate and stale fixes; P04 three consecutive off-route misses; P05 recovery and arrival; P06 reject disconnected geometry, unexpected initial jump and loop ambiguity; P07 interpolation. CI executes 17 checks. Device replay on imported and manually selected routes is pending. No real driving validation or automatic rerouting in this revision.

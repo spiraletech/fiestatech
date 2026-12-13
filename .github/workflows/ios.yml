@@ -1,7 +1,7 @@
-name: iOS R01.5 integration unsigned build
+name: iOS R01.6 integration unsigned build
 on:
   push:
-    branches: ['research/r01-5-integration']
+    branches: ['research/r01-6-pathfinder']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,6 +14,8 @@ jobs:
         run: brew install xcodegen
       - name: AUTOLINK parser regression
         run: swiftc FiestaTech/MapHandoff.swift Tests/MapHandoffTests.swift -o /tmp/fiestatech-handoff-tests && /tmp/fiestatech-handoff-tests
+      - name: PATHFINDER geometry regression
+        run: swiftc FiestaTech/Pathfinder.swift Tests/PathfinderTests.swift -o /tmp/fiestatech-pathfinder-tests && /tmp/fiestatech-pathfinder-tests
       - name: Generate project
         run: xcodegen generate
       - name: Build iOS application
@@ -24,17 +26,17 @@ jobs:
           APP=build/Build/Products/Release-iphoneos/FiestaTech.app
           test -f "$APP/Info.plist"
           test -f "$APP/FiestaTech"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -x '0.1.5'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -x '0.1.6'
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qr FiestaTech-R01.5-unsigned.ipa Payload
-          unzip -tq FiestaTech-R01.5-unsigned.ipa
-          test -s FiestaTech-R01.5-unsigned.ipa
-          shasum -a 256 FiestaTech-R01.5-unsigned.ipa > FiestaTech-R01.5-unsigned.ipa.sha256
+          zip -qr FiestaTech-R01.6-unsigned.ipa Payload
+          unzip -tq FiestaTech-R01.6-unsigned.ipa
+          test -s FiestaTech-R01.6-unsigned.ipa
+          shasum -a 256 FiestaTech-R01.6-unsigned.ipa > FiestaTech-R01.6-unsigned.ipa.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: FiestaTech-R01.5-unsigned
+          name: FiestaTech-R01.6-unsigned
           path: |
-            FiestaTech-R01.5-unsigned.ipa
-            FiestaTech-R01.5-unsigned.ipa.sha256
+            FiestaTech-R01.6-unsigned.ipa
+            FiestaTech-R01.6-unsigned.ipa.sha256
           if-no-files-found: error
