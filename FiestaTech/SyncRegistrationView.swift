@@ -100,8 +100,8 @@ final class SyncRegistration: NSObject, ObservableObject, SDLManagerDelegate {
     func hmiLevel(_ oldLevel: SDLHMILevel, didChangeToLevel newLevel: SDLHMILevel) {
         DispatchQueue.main.async { [weak self] in
             guard let self, self.active, !self.stopping else { return }
-            self.hmi = newLevel.rawValue
-            self.record("HMI: \(oldLevel.rawValue) → \(newLevel.rawValue)")
+            self.hmi = newLevel.rawValue.rawValue
+            self.record("HMI: \(oldLevel.rawValue.rawValue) → \(newLevel.rawValue.rawValue)")
         }
     }
 }
