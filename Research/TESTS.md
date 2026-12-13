@@ -22,3 +22,11 @@ No tests marked passed until observed. Ford native transport research requires e
 - D04: Disconnect and rescan; verify snapshot updates.
 - D05: Share report; no VIN, serial number, GPS coordinates or destination included.
 - D06: No sessions opened, no commands sent, no music transport.
+
+## R01.3 registration gates
+- R01: dependency resolves and iOS build passes.
+- R02: connect to owned SDL Core emulator with development ID; record ready and HMI.
+- R03: stop and reconnect; no duplicate sessions.
+- R04: unavailable emulator times out; no false success.
+- R05: physical iAP only with authorized FiestaTech ID; observe registration and menu independently.
+- R06: background or unpark confirmation stops the session. No media or guidance transmission.

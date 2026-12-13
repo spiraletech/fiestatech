@@ -167,7 +167,7 @@ struct GPSView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("R01.2 / GPS ONLY").font(.caption.monospaced()).foregroundStyle(.cyan)
+                    Text("R01.3 / GPS ONLY").font(.caption.monospaced()).foregroundStyle(.cyan)
                     Toggle("Parked safely", isOn: $parked)
                         .onChange(of: parked) { value in if !value { gps.disableGPS() } }
                     HStack {
@@ -219,7 +219,8 @@ struct GPSView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     AccessoryLabView().disabled(!parked)
-                    Label("Factory display: not connected", systemImage: "rectangle.slash")
+                    SyncRegistrationView(parked: parked)
+                    Label("Navigation display transmission: not implemented", systemImage: "rectangle.slash")
                         .font(.subheadline).foregroundStyle(.orange)
                     Text("This build is a parked route planner and dashboard preview. No media bridge or native Ford transport is active. Use a verified navigation app for driving.")
                         .font(.caption).foregroundStyle(.secondary)

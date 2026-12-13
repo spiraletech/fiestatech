@@ -1,4 +1,4 @@
-# FIESTATECH — R01.2 LINK
+# FIESTATECH — R01.3 REGISTER
 
 GPS-only native iPhone research app for a legacy Ford SYNC display. Replaces the previous media laboratory per owner direction. No song import, audio playback, Now Playing metadata, album artwork, or background audio.
 
@@ -19,3 +19,6 @@ The prior EtherPlayer observation established media metadata only. It did not es
 
 ## Build
 Install Xcode and XcodeGen, run `xcodegen generate`, open FiestaTech.xcodeproj and configure signing. CI produces an unsigned device IPA for the existing sideload workflow.
+
+## Registration laboratory
+Pinned official SmartDeviceLink 7.6.1 SDK. Emulator TCP mode uses a unique development ID; physical iAP mode requires the manufacturer-authorized app ID for FiestaTech. This does not bypass Ford policy. The SDK performs normal registration with NAVIGATION classification and no media streaming configuration. Status, HMI changes and timeout are recorded. The existing parked GPS preview is preserved; no dashboard guidance is transmitted. The original R01.2 branch is unchanged.
