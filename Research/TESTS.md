@@ -25,3 +25,11 @@ No tests marked passed until observed. Ford native transport research requires e
 
 ## AUTOLINK
 CI parser tests: explicit destinations, coordinates, Google places, malformed URLs, spoofed hosts, map center rejection. Device tests pending: Shortcut action discovery after sideload, Apple and Google share links (including short links), GPS permission, ambiguous results, network failure, parked gating. No active session interception.
+
+## R01.5 integration gates
+- I01: both source branches have independent successful compile runs (REGISTER 49055648604; AUTOLINK 49055744097). Neither emitted an artifact because of the upload filename mismatch.
+- I02: integrated branch reruns all 12 parser tests, compiles and verifies IPA version/archive before upload; check artifact list.
+- I03: sideload and test destination import and accessory panel on iPhone while parked.
+- I04: test SDL registration with owned emulator. Physical iAP requires a manufacturer-authorized ID; no spoofing or policy bypass.
+- I05: changing parked state or entering background stops GPS and the registration session. Confirm manual route preview unaffected by registration failure.
+- I06: ensure no navigation display transmission or media path introduced.

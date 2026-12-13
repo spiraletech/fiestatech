@@ -172,7 +172,7 @@ struct GPSView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("R01.4 / AUTOLINK").font(.caption.monospaced()).foregroundStyle(.cyan)
+                    Text("R01.5 / INTEGRATION").font(.caption.monospaced()).foregroundStyle(.cyan)
                     Toggle("Parked safely", isOn: $parked)
                         .onChange(of: parked) { value in
                             if value { gps.enableGPS(); routeImportedIfReady() }
@@ -228,9 +228,10 @@ struct GPSView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     AccessoryLabView().disabled(!parked)
-                    Label("Factory display: not connected", systemImage: "rectangle.slash")
+                    SyncRegistrationView(parked: parked)
+                    Label("Navigation display transmission: not implemented", systemImage: "rectangle.slash")
                         .font(.subheadline).foregroundStyle(.orange)
-                    Text("This build is a parked route planner and dashboard preview. No media bridge or native Ford transport is active. Use a verified navigation app for driving.")
+                    Text("Parked route planning and registration research only. No navigation data is sent to the factory display. Use a verified navigation app for driving.")
                         .font(.caption).foregroundStyle(.secondary)
                 }.padding()
             }
@@ -238,6 +239,7 @@ struct GPSView: View {
             .onAppear { consumeSharedLink() }
             .onChange(of: sharedLink) { _ in consumeSharedLink() }
             .onChange(of: gps.location?.timestamp) { _ in routeImportedIfReady() }
+            .onChange(of: gps.busy) { busy in if !busy { routeImportedIfReady() } }
             .onChange(of: phase) { value in
                 if value == .background { parked = false; gps.disableGPS() }
                 if value == .active { consumeSharedLink() }
