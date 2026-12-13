@@ -22,3 +22,6 @@ No tests marked passed until observed. Ford native transport research requires e
 - D04: Disconnect and rescan; verify snapshot updates.
 - D05: Share report; no VIN, serial number, GPS coordinates or destination included.
 - D06: No sessions opened, no commands sent, no music transport.
+
+## AUTOLINK
+CI parser tests: explicit destinations, coordinates, Google places, malformed URLs, spoofed hosts, map center rejection. Device tests pending: Shortcut action discovery after sideload, Apple and Google share links (including short links), GPS permission, ambiguous results, network failure, parked gating. No active session interception.

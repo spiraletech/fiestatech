@@ -162,14 +162,22 @@ struct GPSView: View {
     @Environment(\.scenePhase) private var phase
     @State private var query = ""
     @State private var parked = false
+    @AppStorage("autolink.pending") private var sharedLink = ""
+    @State private var imported: MapHandoff?
+    @State private var importStatus = "Share a destination via Shortcuts, or paste a Maps link."
+    @State private var importToken = UUID()
+    @State private var importingLink = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("R01.2 / GPS ONLY").font(.caption.monospaced()).foregroundStyle(.cyan)
+                    Text("R01.4 / AUTOLINK").font(.caption.monospaced()).foregroundStyle(.cyan)
                     Toggle("Parked safely", isOn: $parked)
-                        .onChange(of: parked) { value in if !value { gps.disableGPS() } }
+                        .onChange(of: parked) { value in
+                            if value { gps.enableGPS(); routeImportedIfReady() }
+                            else { gps.disableGPS() }
+                        }
                     HStack {
                         Button("Enable GPS") { gps.enableGPS() }.buttonStyle(.borderedProminent)
                         Button("Stop") { gps.disableGPS() }.buttonStyle(.bordered)
@@ -184,6 +192,7 @@ struct GPSView: View {
                         }
                     }
                     Text(gps.status).font(.caption).foregroundStyle(.secondary)
+                    autolinkPanel
                     RouteMap(location: gps.location, route: gps.route)
                         .frame(height: 260).clipShape(RoundedRectangle(cornerRadius: 14))
                     HStack {
@@ -226,10 +235,80 @@ struct GPSView: View {
                 }.padding()
             }
             .navigationTitle("FIESTATECH")
+            .onAppear { consumeSharedLink() }
+            .onChange(of: sharedLink) { _ in consumeSharedLink() }
+            .onChange(of: gps.location?.timestamp) { _ in routeImportedIfReady() }
             .onChange(of: phase) { value in
                 if value == .background { parked = false; gps.disableGPS() }
+                if value == .active { consumeSharedLink() }
             }
         }.preferredColorScheme(.dark)
+    }
+
+    private var autolinkPanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("AUTOLINK", systemImage: "link").font(.headline)
+            Text(importStatus).font(.caption)
+            PasteButton(payloadType: String.self) { values in
+                if let first = values.first { importLink(first) }
+            }.disabled(!parked || importingLink)
+            if importingLink { ProgressView() }
+            if let imported {
+                Text("Imported: " + imported.label).font(.subheadline.bold())
+                Button("Use imported destination") { routeImportedIfReady() }
+                    .buttonStyle(.bordered).disabled(!parked || !gps.usableFix() || gps.busy)
+                Button("Clear imported destination", role: .destructive) {
+                    self.imported = nil
+                    importStatus = "Import cleared."
+                }.buttonStyle(.bordered)
+            }
+            Text("Destination handoff only. FiestaTech recalculates its own route; it cannot read another app's live navigation session.")
+                .font(.caption).foregroundStyle(.secondary)
+        }.padding().frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func consumeSharedLink() {
+        guard !sharedLink.isEmpty else { return }
+        let link = sharedLink
+        sharedLink = ""
+        importLink(link)
+    }
+
+    private func importLink(_ link: String) {
+        let token = UUID()
+        importToken = token
+        importingLink = true
+        imported = nil
+        importStatus = "Resolving shared destination..."
+        Task { @MainActor in
+            defer { if importToken == token { importingLink = false } }
+            do {
+                let result = try await MapHandoffResolver.resolve(link)
+                guard importToken == token else { return }
+                imported = result
+                importStatus = "Destination received. Confirm parked and allow GPS."
+                routeImportedIfReady()
+            } catch {
+                guard importToken == token else { return }
+                importStatus = error.localizedDescription
+            }
+        }
+    }
+
+    private func routeImportedIfReady() {
+        guard parked, gps.usableFix(), !gps.busy, let item = imported else { return }
+        imported = nil
+        query = item.label
+        if let lat = item.latitude, let lon = item.longitude {
+            let mapItem = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon)))
+            mapItem.name = item.label
+            importStatus = "Imported coordinate. Calculating parked route preview."
+            Task { await gps.calculate(to: mapItem) }
+        } else {
+            importStatus = "Imported place name. Choose the correct matching result."
+            Task { await gps.find(item.label) }
+        }
     }
 
     private var dashPreview: some View {
