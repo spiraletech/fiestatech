@@ -1,18 +1,18 @@
-# FIESTATECH — R01 GENESIS
+# FIESTATECH — R01.1 GPS
 
-Experimental native iOS communication laboratory for a legacy Ford SYNC display. The observed starting point is EtherPlayer's successful song metadata display on the owner's 2019 Fiesta. Exact head unit and supported profiles are not yet confirmed.
+GPS-only native iPhone research app for a legacy Ford SYNC display. Replaces the previous media laboratory per owner direction. No song import, audio playback, Now Playing metadata, album artwork, or background audio.
 
-## R01
-- Import and play an audio file selected by the user.
-- Publish custom title, artist and optional test artwork via public Now Playing APIs.
-- Test repeated updates during the same track, character limits and Unicode.
-- Simulated navigation only; no live navigation or video in R01.
-- Inspect the iOS audio route and record observations locally.
+## Implemented
+- Foreground Core Location GPS with permission, accuracy and freshness checks.
+- Destination search and automotive route calculation using MapKit.
+- Route map, distance, estimated travel time and ordered maneuver preview.
+- Factory-sized text preview with manual step selection (parked only).
+- Explicit dashboard transport status: not connected. No receiver compatibility claimed.
 
-All tests are parked-only. No vehicle firmware changes, CAN traffic, camera override, interlock bypass or private iOS APIs. Stop playback and restore normal media operation when finished.
+This is a route-planning and display-research prototype, not a turn-by-turn guidance replacement. The preview is manual, not matched to live route progress. Internet is required for destination search and route calculation. Use established navigation for actual driving.
+
+## Factory display research
+The prior EtherPlayer observation established media metadata only. It did not establish a GPS interface. No media transport will be used in this revision. Investigate Ford AppLink/SmartDeviceLink native navigation capabilities once the exact head unit and authorization requirements are verified; no firmware edits, raw vehicle commands, or camera/interlock overrides.
 
 ## Build
-Install Xcode and XcodeGen, run `xcodegen generate`, open FiestaTech.xcodeproj, select your iPhone and configure your own signing team. CI builds an unsigned device app packaged as an IPA; it must be signed with your existing sideload workflow. No Apple credentials are stored here.
-
-## Status
-Experimental branch; source is not a verified build or a vehicle-compatibility claim. See [test protocol](Research/TESTS.md).
+Install Xcode and XcodeGen, run `xcodegen generate`, open FiestaTech.xcodeproj and configure signing. CI produces an unsigned device IPA for the existing sideload workflow.

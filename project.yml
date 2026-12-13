@@ -16,15 +16,15 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: FiestaTech
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.1.1"
+        CURRENT_PROJECT_VERSION: "2"
         TARGETED_DEVICE_FAMILY: "1"
     info:
       path: Generated/Info.plist
       properties:
         CFBundleDisplayName: FiestaTech
         UILaunchScreen: {}
-        UIBackgroundModes: [audio]
+        NSLocationWhenInUseUsageDescription: FiestaTech uses your location to calculate and preview driving routes while the app is open.
 schemes:
   FiestaTech:
     build:

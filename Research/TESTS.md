@@ -1,24 +1,16 @@
-# Parked capability protocol
+# R01.1 GPS-only acceptance criteria
 
-Record head unit model/software, iOS version and connection type. Use owned local audio and modest volume. Pair through ordinary Ford/iOS settings first.
+Parked testing only. No media, external display claims or live guidance in this revision.
 
-| Test | Procedure | Pass criterion |
-|---|---|---|
-| T01 | Start playback with ASCII title | Exact text visible |
-| T02 | Change artist field | Receiver updates artist |
-| T03 | Publish 10 distinct titles without changing file, at least 5 seconds apart | Record visible successes and latency |
-| T04 | Try left/right/up arrows, then ASCII fallback | Record glyph support |
-| T05 | Publish length test | Record maximum visible length and truncation |
-| T06 | Toggle artwork and publish | Observe any image; no assumption |
-| T07 | Change artwork/title without track change | Observe actual refresh |
-| T08 | Lock iPhone during playback | Record behavior; no live GPS in this release |
-| T09 | Disconnect/reconnect using normal controls | Record audio and metadata recovery |
-| T10 | Stop and clear | Normal media use returns |
+- G01: location permission allowed, denied and revoked.
+- G02: valid fix and weak/stale signal status.
+- G03: search for destination and select correct result.
+- G04: calculate automotive route and display polyline, total distance and estimated time.
+- G05: preview ordered route steps and their planned lengths. No live countdown claim.
+- G06: no route, offline network and search errors.
+- G07: stop GPS, leave app, or disable parked confirmation; location updates stop and route clears.
+- G08: inspect generated app for no background audio entitlement, no MediaPlayer and no music UI.
+- G09: verify display transport explicitly disconnected; do not claim car integration.
+- G10: build on CI and install signed app on test iPhone.
 
-The app log confirms local publication only, not reception. Photograph the screen while parked if desired. No raw vehicle traffic, video injection or camera manipulation. Do not use this build as driving guidance.
-
-## Future research, not implemented
-- Official iOS MediaPlayer and MapKit documentation.
-- Bluetooth AVRCP optional cover art.
-- SmartDeviceLink support depends on exact SYNC model, transport, policy and application registration.
-- Full map and parked video require a separately validated display path and safety controls.
+No tests marked passed until observed. Ford native transport research requires exact head unit and documented capability/registration support. No vehicle bus transmission, safety interlock bypass or firmware changes.

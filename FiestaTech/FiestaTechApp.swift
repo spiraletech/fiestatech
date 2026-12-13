@@ -1,162 +1,292 @@
 import SwiftUI
-import AVFoundation
-import MediaPlayer
-import UniformTypeIdentifiers
-import UIKit
+import CoreLocation
+import MapKit
 
 @main
 struct FiestaTechApp: App {
     var body: some Scene {
-        WindowGroup { LabView() }
+        WindowGroup { GPSView() }
     }
 }
 
 @MainActor
-final class Lab: ObservableObject {
-    @Published var title = "FIESTATECH R01"
-    @Published var artist = "GENESIS"
-    @Published var artwork = false
-    @Published var status = "Select a local audio file while parked."
-    @Published var route = "Not checked"
-    @Published var log: [String] = []
-    @Published var playing = false
-    private var player: AVAudioPlayer?
-    private var file: URL?
+final class GPSModel: NSObject, ObservableObject, CLLocationManagerDelegate {
+    @Published private(set) var location: CLLocation?
+    @Published private(set) var route: MKRoute?
+    @Published private(set) var destinationName = ""
+    @Published private(set) var results: [MKMapItem] = []
+    @Published private(set) var status = "Enable GPS while parked."
+    @Published private(set) var busy = false
+    @Published var stepIndex = 0
+    private let manager = CLLocationManager()
+    private var search: MKLocalSearch?
+    private var directions: MKDirections?
+    private var generation = UUID()
 
-    func record(_ message: String) {
-        status = message
-        let stamp = Date().formatted(date: .omitted, time: .standard)
-        log.insert("\(stamp)  \(message)", at: 0)
-        if log.count > 100 { log.removeLast() }
-        route = AVAudioSession.sharedInstance().currentRoute.outputs.map {
-            "\($0.portName) [\($0.portType.rawValue)]"
-        }.joined(separator: ", ")
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        manager.distanceFilter = 5
     }
 
-    func load(_ url: URL) {
-        stop()
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let dest = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension(url.pathExtension)
+    var steps: [MKRoute.Step] {
+        route?.steps.filter { !$0.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? []
+    }
+
+    func usableFix(_ now: Date = Date()) -> Bool {
+        guard let location else { return false }
+        return location.horizontalAccuracy >= 0 &&
+            location.horizontalAccuracy <= 65 &&
+            abs(now.timeIntervalSince(location.timestamp)) <= 20
+    }
+
+    func enableGPS() {
+        switch manager.authorizationStatus {
+        case .notDetermined: manager.requestWhenInUseAuthorization()
+        case .authorizedWhenInUse, .authorizedAlways:
+            manager.startUpdatingLocation()
+            status = "Acquiring GPS..."
+        case .restricted, .denied:
+            status = "Location permission unavailable. Check iOS Settings."
+        @unknown default: status = "Unknown location permission."
+        }
+    }
+
+    func disableGPS() {
+        manager.stopUpdatingLocation()
+        cancelWork()
+        location = nil
+        route = nil
+        results = []
+        destinationName = ""
+        stepIndex = 0
+        status = "GPS stopped."
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        switch manager.authorizationStatus {
+        case .denied, .restricted: disableGPS(); status = "Location permission unavailable."
+        default: break
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let last = locations.last, last.horizontalAccuracy >= 0 else { return }
+        location = last
+        if !busy && route == nil && results.isEmpty { status = "GPS fix received." }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        location = nil
+        status = "GPS error: \(error.localizedDescription)"
+    }
+
+    private func cancelWork() {
+        generation = UUID()
+        search?.cancel()
+        directions?.cancel()
+        busy = false
+    }
+
+    func find(_ query: String) async {
+        cancelWork()
+        let token = generation
+        results = []
+        route = nil
+        destinationName = ""
+        stepIndex = 0
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            status = "Enter a destination."; return
+        }
+        guard usableFix(), let location else { status = "Wait for a recent GPS fix."; return }
+        busy = true
+        defer { if token == generation { busy = false } }
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = query
+        request.region = MKCoordinateRegion(center: location.coordinate,
+            latitudinalMeters: 40000, longitudinalMeters: 40000)
+        let operation = MKLocalSearch(request: request)
+        search = operation
         do {
-            try FileManager.default.copyItem(at: url, to: dest)
-            if let old = file { try? FileManager.default.removeItem(at: old) }
-            file = dest
-            player = try AVAudioPlayer(contentsOf: dest)
-            player?.prepareToPlay()
-            record("Loaded: \(url.lastPathComponent)")
+            let response = try await operation.start()
+            guard token == generation else { return }
+            results = Array(response.mapItems.prefix(8))
+            status = results.isEmpty ? "No destinations found." : "Choose the correct destination."
         } catch {
-            player = nil
-            record("Import failed: \(error.localizedDescription)")
+            if token == generation { status = "Search failed: \(error.localizedDescription)" }
         }
     }
 
-    func start() {
-        guard let player else { record("Import audio first."); return }
+    func calculate(to item: MKMapItem) async {
+        cancelWork()
+        let token = generation
+        route = nil
+        stepIndex = 0
+        guard usableFix(), let location else { status = "Wait for a recent GPS fix."; return }
+        busy = true
+        defer { if token == generation { busy = false } }
+        let request = MKDirections.Request()
+        request.source = MKMapItem(placemark: MKPlacemark(coordinate: location.coordinate))
+        request.destination = item
+        request.transportType = .automobile
+        let operation = MKDirections(request: request)
+        directions = operation
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default)
-            try session.setActive(true)
-            player.numberOfLoops = -1
-            guard player.play() else { record("Playback failed."); return }
-            playing = true
-            publish()
-        } catch { record("Audio session error: \(error.localizedDescription)") }
-    }
-
-    func stop() {
-        player?.stop()
-        player?.currentTime = 0
-        playing = false
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        record("Stopped; metadata cleared locally.")
-    }
-
-    func publish() {
-        guard let player, player.isPlaying else {
-            record("Start playback before publishing."); return
+            let response = try await operation.calculate()
+            guard token == generation else { return }
+            guard let first = response.routes.first else { status = "No driving route found."; return }
+            route = first
+            destinationName = item.name ?? "Destination"
+            results = []
+            status = "Route ready. Parked preview only."
+        } catch {
+            if token == generation { status = "Routing failed: \(error.localizedDescription)" }
         }
-        var info: [String: Any] = [
-            MPMediaItemPropertyTitle: title,
-            MPMediaItemPropertyArtist: artist,
-            MPMediaItemPropertyAlbumTitle: "FIESTATECH LAB",
-            MPMediaItemPropertyPlaybackDuration: player.duration,
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: player.currentTime,
-            MPNowPlayingInfoPropertyPlaybackRate: 1.0
-        ]
-        if artwork {
-            let image = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256)).image { context in
-                UIColor.black.setFill()
-                context.fill(CGRect(x: 0, y: 0, width: 256, height: 256))
-                let attrs: [NSAttributedString.Key: Any] = [
-                    .font: UIFont.boldSystemFont(ofSize: 24),
-                    .foregroundColor: UIColor.cyan
-                ]
-                (title as NSString).draw(in: CGRect(x: 12, y: 50, width: 232, height: 156), withAttributes: attrs)
-            }
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-        }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-        record("Published locally: \(title) / \(artist) / art \(artwork ? "ON" : "OFF"). Confirm on dash.")
     }
 
-    func preset(_ name: String, _ road: String) {
-        title = name
-        artist = road
-        publish()
+    static func distance(_ meters: Double) -> String {
+        if meters >= 804.672 { return String(format: "%.1f mi", meters / 1609.344) }
+        return "\(Int((meters * 3.28084).rounded())) ft"
     }
 }
 
-struct LabView: View {
-    @StateObject private var lab = Lab()
-    @State private var importing = false
+struct GPSView: View {
+    @StateObject private var gps = GPSModel()
+    @Environment(\.scenePhase) private var phase
+    @State private var query = ""
     @State private var parked = false
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("R01 / GENESIS") {
-                    Text("Parked-only communication test. This is not a navigation system.")
-                    Toggle("Vehicle parked safely", isOn: $parked)
-                        .onChange(of: parked) { value in if !value { lab.stop() } }
-                    Text(lab.route).font(.caption)
-                    Text(lab.status).font(.caption)
-                }
-                Section("Audio source") {
-                    Button("Import local audio") { importing = true }
-                    Button(lab.playing ? "Restart / publish" : "Start playback") { lab.start() }
-                    Button("Stop and clear", role: .destructive) { lab.stop() }
-                }.disabled(!parked)
-                Section("Metadata transmitter") {
-                    TextField("Title", text: $lab.title)
-                    TextField("Artist", text: $lab.artist)
-                    Toggle("Test artwork", isOn: $lab.artwork)
-                    Button("Publish without changing track") { lab.publish() }
-                    Button("Straight / simulation") { lab.preset("↑ CONTINUE 1.2 MI", "TEST ROAD") }
-                    Button("Right / simulation") { lab.preset("→ RIGHT IN 400 FT", "TEST AVE") }
-                    Button("Left / simulation") { lab.preset("← LEFT IN 200 FT", "TEST STREET") }
-                    Button("Long text test") { lab.preset("0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ", "LENGTH TEST") }
-                }.disabled(!parked)
-                Section("Local event log (not receiver confirmation)") {
-                    Button("Refresh audio route") { lab.record("Route check") }
-                    ShareLink(item: lab.log.joined(separator: "\n")) { Text("Share local log") }
-                    ForEach(Array(lab.log.enumerated()), id: \.offset) { entry in
-                        Text(entry.element).font(.caption.monospaced())
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("R01.1 / GPS ONLY").font(.caption.monospaced()).foregroundStyle(.cyan)
+                    Toggle("Parked safely", isOn: $parked)
+                        .onChange(of: parked) { value in if !value { gps.disableGPS() } }
+                    HStack {
+                        Button("Enable GPS") { gps.enableGPS() }.buttonStyle(.borderedProminent)
+                        Button("Stop") { gps.disableGPS() }.buttonStyle(.bordered)
+                    }.disabled(!parked)
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        if let fix = gps.location {
+                            Text(gps.usableFix(context.date) ?
+                                 "GPS active • ±\(Int(fix.horizontalAccuracy)) m" :
+                                 "GPS weak or stale").font(.caption.monospaced())
+                        } else {
+                            Text("No GPS fix").font(.caption.monospaced())
+                        }
                     }
-                }
+                    Text(gps.status).font(.caption).foregroundStyle(.secondary)
+                    RouteMap(location: gps.location, route: gps.route)
+                        .frame(height: 260).clipShape(RoundedRectangle(cornerRadius: 14))
+                    HStack {
+                        TextField("Destination or address", text: $query)
+                            .textFieldStyle(.roundedBorder)
+                        Button("Find") { Task { await gps.find(query) } }
+                            .buttonStyle(.borderedProminent)
+                    }.disabled(!parked || gps.busy)
+                    if gps.busy { ProgressView() }
+                    ForEach(Array(gps.results.enumerated()), id: \.offset) { entry in
+                        Button {
+                            Task { await gps.calculate(to: entry.element) }
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(entry.element.name ?? "Destination").font(.headline)
+                                Text(entry.element.placemark.title ?? "").font(.caption)
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        }.disabled(!parked || gps.busy)
+                    }
+                    if let route = gps.route {
+                        Text(gps.destinationName).font(.title2.bold())
+                        Text("\(GPSModel.distance(route.distance)) • approx. \(Int(ceil(route.expectedTravelTime / 60))) min")
+                            .foregroundStyle(.secondary)
+                        dashPreview
+                        HStack {
+                            Button("Previous") { gps.stepIndex = max(0, gps.stepIndex - 1) }
+                                .disabled(gps.stepIndex == 0)
+                            Spacer()
+                            Button("Next") { gps.stepIndex = min(gps.steps.count - 1, gps.stepIndex + 1) }
+                                .disabled(gps.stepIndex + 1 >= gps.steps.count)
+                        }.buttonStyle(.bordered).disabled(!parked || gps.steps.isEmpty)
+                        Text("Step distance is the planned segment length, not a live countdown.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Label("Factory display: not connected", systemImage: "rectangle.slash")
+                        .font(.subheadline).foregroundStyle(.orange)
+                    Text("This build is a parked route planner and dashboard preview. No media bridge or native Ford transport is active. Use a verified navigation app for driving.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }.padding()
             }
             .navigationTitle("FIESTATECH")
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
-                guard parked else { return }
-                switch result {
-                case .success(let url): lab.load(url)
-                case .failure(let error): lab.record("Picker: \(error.localizedDescription)")
-                }
+            .onChange(of: phase) { value in
+                if value == .background { parked = false; gps.disableGPS() }
+            }
+        }.preferredColorScheme(.dark)
+    }
+
+    private var dashPreview: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("FIESTATECH • DASH PREVIEW").font(.caption.monospaced())
+            if gps.steps.indices.contains(gps.stepIndex) {
+                let step = gps.steps[gps.stepIndex]
+                Text(GPSModel.distance(step.distance)).font(.system(size: 34, weight: .bold, design: .monospaced))
+                Text(step.instructions).font(.headline)
+                Text("MANEUVER \(gps.stepIndex + 1) / \(gps.steps.count)").font(.caption.monospaced())
+            } else {
+                Text("No maneuver available")
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+            .padding().foregroundStyle(.cyan)
+            .background(Color(red: 0.03, green: 0.10, blue: 0.15), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+struct RouteMap: UIViewRepresentable {
+    let location: CLLocation?
+    let route: MKRoute?
+
+    final class Coordinator: NSObject, MKMapViewDelegate {
+        var shownRoute: MKRoute?
+        var centered = false
+        func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
+            let renderer = MKPolylineRenderer(polyline: line)
+            renderer.strokeColor = .systemCyan
+            renderer.lineWidth = 5
+            return renderer
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIView(context: Context) -> MKMapView {
+        let map = MKMapView()
+        map.delegate = context.coordinator
+        map.showsUserLocation = location != nil
+        return map
+    }
+    func updateUIView(_ map: MKMapView, context: Context) {
+        map.showsUserLocation = location != nil
+        if let route {
+            if context.coordinator.shownRoute !== route {
+                map.removeOverlays(map.overlays)
+                map.addOverlay(route.polyline)
+                map.setVisibleMapRect(route.polyline.boundingMapRect,
+                    edgePadding: UIEdgeInsets(top: 35, left: 35, bottom: 35, right: 35), animated: false)
+                context.coordinator.shownRoute = route
+            }
+        } else {
+            if context.coordinator.shownRoute != nil {
+                map.removeOverlays(map.overlays)
+                context.coordinator.shownRoute = nil
+                context.coordinator.centered = false
+            }
+            if location == nil { context.coordinator.centered = false }
+            if let location, !context.coordinator.centered {
+                map.setRegion(MKCoordinateRegion(center: location.coordinate,
+                    latitudinalMeters: 2500, longitudinalMeters: 2500), animated: false)
+                context.coordinator.centered = true
             }
         }
-        .preferredColorScheme(.dark)
     }
 }
