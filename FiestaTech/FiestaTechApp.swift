@@ -19,6 +19,7 @@ final class GPSModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var busy = false
     @Published var stepIndex = 0
     private let manager = CLLocationManager()
+    private var wantsGPS = false
     private var search: MKLocalSearch?
     private var directions: MKDirections?
     private var generation = UUID()
@@ -42,6 +43,7 @@ final class GPSModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     func enableGPS() {
+        wantsGPS = true
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
         case .authorizedWhenInUse, .authorizedAlways:
@@ -54,6 +56,7 @@ final class GPSModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     func disableGPS() {
+        wantsGPS = false
         manager.stopUpdatingLocation()
         cancelWork()
         location = nil
@@ -67,17 +70,20 @@ final class GPSModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         switch manager.authorizationStatus {
         case .denied, .restricted: disableGPS(); status = "Location permission unavailable."
+        case .authorizedWhenInUse, .authorizedAlways:
+            if wantsGPS { manager.startUpdatingLocation(); status = "Acquiring GPS..." }
         default: break
         }
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let last = locations.last, last.horizontalAccuracy >= 0 else { return }
+        guard wantsGPS, let last = locations.last, last.horizontalAccuracy >= 0 else { return }
         location = last
         if !busy && route == nil && results.isEmpty { status = "GPS fix received." }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        guard wantsGPS else { return }
         location = nil
         status = "GPS error: \(error.localizedDescription)"
     }
