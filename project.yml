@@ -1,0 +1,32 @@
+name: FiestaTech
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  FiestaTech:
+    type: application
+    platform: iOS
+    sources: [FiestaTech]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spiraletech.fiestatech
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: FiestaTech
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: FiestaTech
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+schemes:
+  FiestaTech:
+    build:
+      targets:
+        FiestaTech: all
